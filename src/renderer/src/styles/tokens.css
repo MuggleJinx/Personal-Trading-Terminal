@@ -1,0 +1,35 @@
+/* 设计 token — 移植自 ainvest-desktop 精简版。暗色为基线（:root）。
+   将来加浅色主题时用 [data-theme="light"] 覆盖，勿在组件里写死 hex。 */
+:root {
+  /* 表面阶梯 */
+  --bg-page: #1a1a1a;
+  --bg-shell: #17191c;
+  --bg-card: #242424;
+  --bg-card-hover: #2a2a2a;
+  --bg-elevated: #2c2c2c;
+
+  /* 文字（fg 基色 #FCFCFC，透明度派生） */
+  --text-primary: #fcfcfc;
+  --text-secondary: rgb(252 252 252 / 0.66);
+  --text-tertiary: rgb(252 252 252 / 0.44);
+  --text-placeholder: rgb(252 252 252 / 0.34);
+
+  /* 边框（透明度派生） */
+  --border-default: rgb(252 252 252 / 0.1);
+  --border-subtle: rgb(252 252 252 / 0.08);
+  --border-strong: rgb(252 252 252 / 0.18);
+
+  /* UI 语义色 */
+  --accent: #0169cc;
+  --accent-2: #3f9dff;
+  --danger: #ff747f;
+  --success: #4fc58f;
+  --warning: #f2b84b;
+
+  /* 金融涨跌（与 UI 语义色分开，勿混用）。
+     faint 版给色块底色用：Tailwind 对 var() 颜色不支持 /opacity 修饰符，须显式派生 token。 */
+  --trading-up: #39ba86;
+  --trading-up-faint: rgb(57 186 134 / 0.15);
+  --trading-down: #eb6060;
+  --trading-down-faint: rgb(235 96 96 / 0.15);
+}
