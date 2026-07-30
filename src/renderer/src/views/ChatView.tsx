@@ -48,7 +48,7 @@ export default function ChatView() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') send()
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) send()
             }}
             placeholder="问点什么…"
             className="flex-1 rounded-lg border bg-card px-3 py-2 text-sm text-primary outline-none placeholder:text-placeholder focus:border-strong"
