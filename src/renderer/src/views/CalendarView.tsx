@@ -66,7 +66,7 @@ export default function CalendarView() {
               {pct !== undefined && (
                 <span
                   className={
-                    'mt-1 rounded px-1 py-0.5 font-mono text-[11px] ' +
+                    'mt-1 rounded px-1 py-0.5 font-mono text-xs ' +
                     (pct >= 0 ? 'bg-up-faint text-up' : 'bg-down-faint text-down')
                   }
                 >

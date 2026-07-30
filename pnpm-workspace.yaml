@@ -1,3 +1,4 @@
+# 非 workspace 配置：仅用于 pnpm 10 的依赖构建脚本白名单（electron/esbuild 的 postinstall）
 allowBuilds:
   electron: true
   esbuild: true

@@ -58,7 +58,7 @@ my-trading/
 - 边框：透明度派生（default fg10%、strong fg18%）
 - 语义色：accent `#0169CC` / `#3F9DFF`，danger `#FF747F`，success `#4FC58F`，warning `#F2B84B`
 - 金融涨跌：up `#39BA86` / down `#EB6060`（与 UI 语义色分开，勿混用）
-- 字号（base 14）：xs11 sm12 md14 lg15 xl18 2xl22；圆角 xs4→2xl16、pill；间距 4/6/8/12/16/20/24/32
+- 字号/圆角/间距：本轮采用 Tailwind 默认刻度（与 ainvest 精确刻度差异微小，截图验证视觉可接受）；ainvest 的 xs11/sm12/md14/lg15/xl18/2xl22 字号阶与圆角/间距 token 留待将来有需要时再引入
 - Tailwind 中以语义名暴露（如 `bg-page`、`bg-card`、`text-secondary`、`text-up`）
 
 ## 布局与导航
