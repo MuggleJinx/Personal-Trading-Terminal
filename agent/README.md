@@ -47,6 +47,10 @@ curl http://127.0.0.1:8787/health
 - `http://localhost:5173`
 - `http://127.0.0.1:5173`
 
+浏览器访问还同时受 renderer 的 Content Security Policy (CSP) 约束。CSP 配置位于
+`src/renderer/index.html`，其中 `connect-src` 已允许连接
+`http://127.0.0.1:8787`。修改 sidecar 访问地址时必须同时检查 CORS 与 CSP 两层约束。
+
 ## 测试
 
 ```bash
