@@ -11,12 +11,16 @@ describe('StockView', () => {
     expect(within(summary).getByText('AAPL')).toBeInTheDocument()
   })
 
-  it('updates the summary when another stock is selected', () => {
+  it('updates the summary when each other stock is selected', () => {
     render(<StockView />)
     fireEvent.click(screen.getByRole('button', { name: 'Microsoft MSFT' }))
 
     const summary = screen.getByLabelText('股票摘要')
     expect(within(summary).getByRole('heading', { name: 'Microsoft' })).toBeInTheDocument()
     expect(within(summary).getByText('MSFT')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tesla TSLA' }))
+    expect(within(summary).getByRole('heading', { name: 'Tesla' })).toBeInTheDocument()
+    expect(within(summary).getByText('TSLA')).toBeInTheDocument()
   })
 })
