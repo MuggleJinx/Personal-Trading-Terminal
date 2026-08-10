@@ -39,16 +39,18 @@ export default function StockChart({ symbol, candles }: StockChartProps) {
         }
       })
       if (!chart.createIndicator('VOL')) throw new Error('Unable to create VOL indicator')
+      setUnavailable(false)
     } catch (error) {
       console.error('Unable to initialize stock chart', error)
       if (chart) dispose(chart)
-      chartRef.current = null
+      if (chartRef.current === chart) chartRef.current = null
+      chart = null
       setUnavailable(true)
     }
 
     return () => {
-      if (chartRef.current) dispose(chartRef.current)
-      chartRef.current = null
+      if (chart) dispose(chart)
+      if (chartRef.current === chart) chartRef.current = null
     }
   }, [])
 
