@@ -2,6 +2,7 @@ import Sidebar from './components/Sidebar'
 import ChatView from './views/ChatView'
 import AccountView from './views/AccountView'
 import CalendarView from './views/CalendarView'
+import StockView from './views/StockView'
 import { useAppStore } from './store'
 
 export default function App() {
@@ -16,6 +17,7 @@ export default function App() {
           {activeView === 'chat' && <ChatView />}
           {activeView === 'account' && <AccountView />}
           {activeView === 'calendar' && <CalendarView />}
+          {activeView === 'stock' && <StockView />}
         </main>
       </div>
     </div>

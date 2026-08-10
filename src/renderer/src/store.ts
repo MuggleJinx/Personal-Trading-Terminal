@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type View = 'chat' | 'account' | 'calendar'
+export type View = 'chat' | 'account' | 'calendar' | 'stock'
 
 interface AppState {
   activeView: View
