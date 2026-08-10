@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import StockChart from '../components/stock/StockChart'
 import StockSelector from '../components/stock/StockSelector'
 import StockSummary from '../components/stock/StockSummary'
 import { getStockSnapshot, listStocks } from '../services/stockDataService'
@@ -18,6 +19,7 @@ export default function StockView() {
           <StockSelector stocks={stocks} value={symbol} onChange={setSymbol} />
         </div>
       </div>
+      <StockChart symbol={symbol} candles={snapshot.candles} />
     </div>
   )
 }
