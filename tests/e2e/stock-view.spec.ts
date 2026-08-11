@@ -1,68 +1,86 @@
 import { type Locator, type Page } from '@playwright/test'
 import { expect, test, type RendererErrors } from './electron.fixture'
 
-interface StableBox {
-  x: number
-  y: number
+interface StableViewport {
   width: number
   height: number
 }
 
+interface StableBox extends StableViewport {
+  x: number
+  y: number
+}
+
+type SamplePredicate<T> = (sample: T) => boolean
+
+type SameSample<T> = (left: T, right: T) => boolean
+
+function sameViewport(left: StableViewport, right: StableViewport): boolean {
+  return left.width === right.width && left.height === right.height
+}
+
 function sameBox(left: StableBox, right: StableBox): boolean {
-  return (
-    left.x === right.x &&
-    left.y === right.y &&
-    left.width === right.width &&
-    left.height === right.height
+  return left.x === right.x && left.y === right.y && sameViewport(left, right)
+}
+
+async function waitForStableSample<T>(
+  sample: () => Promise<T | null>,
+  condition: SamplePredicate<T>,
+  sameSample: SameSample<T>,
+  errorMessage: string
+): Promise<T> {
+  let previous: T | null = null
+  let stable: T | null = null
+
+  await expect
+    .poll(async () => {
+      const current = await sample()
+      if (!current || !condition(current)) {
+        previous = null
+        return false
+      }
+      if (previous && sameSample(previous, current)) {
+        stable = current
+        return true
+      }
+      previous = current
+      return false
+    })
+    .toBe(true)
+
+  if (!stable) throw new Error(errorMessage)
+  return stable
+}
+
+async function waitForStableBox(
+  locator: Locator,
+  condition: SamplePredicate<StableBox>
+): Promise<StableBox> {
+  return waitForStableSample(
+    () => locator.boundingBox(),
+    condition,
+    sameBox,
+    'Expected locator to have a stable bounding box satisfying the resize condition'
   )
 }
 
-async function waitForStableBox(locator: Locator): Promise<StableBox> {
-  let previous: StableBox | null = null
-  let stable: StableBox | null = null
-
-  await expect
-    .poll(async () => {
-      const current = await locator.boundingBox()
-      if (!current) return false
-      if (previous && sameBox(previous, current)) {
-        stable = current
-        return true
-      }
-      previous = current
-      return false
-    })
-    .toBe(true)
-
-  if (!stable) throw new Error('Expected locator to have a stable bounding box')
-  return stable
+async function readViewport(page: Page): Promise<StableViewport> {
+  return page.evaluate(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight
+  }))
 }
 
-async function waitForStableViewport(page: Page): Promise<{ width: number; height: number }> {
-  let previous: { width: number; height: number } | null = null
-  let stable: { width: number; height: number } | null = null
-
-  await expect
-    .poll(async () => {
-      const current = await page.evaluate(() => ({
-        width: window.innerWidth,
-        height: window.innerHeight
-      }))
-      if (
-        previous &&
-        previous.width === current.width &&
-        previous.height === current.height
-      ) {
-        stable = current
-        return true
-      }
-      previous = current
-      return false
-    })
-    .toBe(true)
-
-  if (!stable) throw new Error('Expected page to have a stable viewport')
-  return stable
+async function waitForStableViewport(
+  page: Page,
+  condition: SamplePredicate<StableViewport>
+): Promise<StableViewport> {
+  return waitForStableSample(
+    () => readViewport(page),
+    condition,
+    sameViewport,
+    'Expected page to have a stable viewport satisfying the resize condition'
+  )
 }
 
 function assertRendererHealthy(rendererErrors: RendererErrors): void {
@@ -91,6 +109,23 @@ async function assertVisibleChart(mainWindow: Page, symbol: string): Promise<Loc
 
   return chart
 }
+
+test('stable sample helper waits for a changed value before accepting stability', async () => {
+  const initial = { width: 1280, height: 772 }
+  const resized = { width: 960, height: 572 }
+  const samples = [initial, initial, resized, resized]
+  let reads = 0
+
+  const stable = await waitForStableSample(
+    async () => samples[Math.min(reads++, samples.length - 1)],
+    (current) => current.width < initial.width && current.height < initial.height,
+    sameViewport,
+    'Expected viewport to shrink and stabilize'
+  )
+
+  expect(stable).toEqual(resized)
+  expect(reads).toBe(4)
+})
 
 test('launches the production Electron renderer without a blank root', async ({
   mainWindow,
@@ -128,19 +163,53 @@ test('resizes the chart with the real Electron window', async ({
   const chart = await assertVisibleChart(mainWindow, 'AAPL')
   const browserWindow = await electronApp.browserWindow(mainWindow)
 
+  const initialViewport = await readViewport(mainWindow)
+  const initialBox = await chart.boundingBox()
+  expect(initialBox).not.toBeNull()
+
   await browserWindow.evaluate((window) => window.setSize(960, 600))
-  const small = await waitForStableBox(chart)
-  expect(small.width).toBeGreaterThan(0)
-  expect(small.height).toBeGreaterThan(0)
+  const smallViewport = await waitForStableViewport(
+    mainWindow,
+    (current) =>
+      current.width < initialViewport.width && current.height < initialViewport.height
+  )
+  const small = await waitForStableBox(
+    chart,
+    (current) =>
+      current.width > 0 &&
+      current.height > 0 &&
+      current.width < initialBox!.width &&
+      current.height < initialBox!.height &&
+      current.x + current.width <= smallViewport.width &&
+      current.y + current.height <= smallViewport.height
+  )
+
+  const beforeLargeViewport = await readViewport(mainWindow)
+  const beforeLargeBox = await chart.boundingBox()
+  expect(beforeLargeBox).not.toBeNull()
 
   await browserWindow.evaluate((window) => window.setSize(1440, 900))
-  const large = await waitForStableBox(chart)
-  expect(large.width).toBeGreaterThan(small.width)
-  expect(large.height).toBeGreaterThan(small.height)
+  const largeViewport = await waitForStableViewport(
+    mainWindow,
+    (current) =>
+      current.width > beforeLargeViewport.width &&
+      current.height > beforeLargeViewport.height &&
+      current.width > smallViewport.width &&
+      current.height > smallViewport.height
+  )
+  const large = await waitForStableBox(
+    chart,
+    (current) =>
+      current.width > beforeLargeBox!.width &&
+      current.height > beforeLargeBox!.height &&
+      current.width > small.width &&
+      current.height > small.height &&
+      current.x + current.width <= largeViewport.width &&
+      current.y + current.height <= largeViewport.height
+  )
 
-  const viewport = await waitForStableViewport(mainWindow)
-  expect(large.x + large.width).toBeLessThanOrEqual(viewport.width)
-  expect(large.y + large.height).toBeLessThanOrEqual(viewport.height)
+  expect(large.x + large.width).toBeLessThanOrEqual(largeViewport.width)
+  expect(large.y + large.height).toBeLessThanOrEqual(largeViewport.height)
   await assertVisibleChart(mainWindow, 'AAPL')
 
   assertRendererHealthy(rendererErrors)
