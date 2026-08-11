@@ -35,6 +35,7 @@ describe('StockSummary', () => {
     render(<StockSummary stock={stock} candles={[candle(100, 1), candle(110, 2)]} />)
 
     const summary = screen.getByLabelText('股票摘要')
+    expect(screen.getByTestId('stock-latest-price')).toHaveTextContent('$110.00')
     expect(within(summary).getByText('$110.00')).toHaveClass('font-mono')
     expect(within(summary).getByText('+10.00 (+10.00%)')).toHaveClass('font-mono', 'text-up')
   })

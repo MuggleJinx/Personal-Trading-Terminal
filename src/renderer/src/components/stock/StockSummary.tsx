@@ -24,7 +24,9 @@ export default function StockSummary({ stock, candles }: StockSummaryProps) {
         <div className="mt-1 font-mono text-xs text-tertiary">{stock.symbol}</div>
       </div>
       <div className="text-right">
-        <div className="font-mono text-2xl text-primary">{formatPrice(quote.latestClose)}</div>
+        <div data-testid="stock-latest-price" className="font-mono text-2xl text-primary">
+          {formatPrice(quote.latestClose)}
+        </div>
         <div className={`mt-1 font-mono text-sm ${trendClass(quote.trend)}`}>{comparison}</div>
       </div>
     </section>
