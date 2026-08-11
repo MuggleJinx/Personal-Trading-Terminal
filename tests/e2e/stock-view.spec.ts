@@ -215,6 +215,27 @@ test('resizes the chart with the real Electron window', async ({
   assertRendererHealthy(rendererErrors)
 })
 
+test('re-enters the stock workspace three times without duplicate charts', async ({
+  mainWindow,
+  rendererErrors
+}) => {
+  await mainWindow.getByTitle('股票').click()
+  await assertVisibleChart(mainWindow, 'AAPL')
+
+  for (let index = 0; index < 3; index += 1) {
+    await mainWindow.getByTitle('聊天').click()
+    await expect(mainWindow.locator('[aria-label$="日 K 线与成交量"]')).toHaveCount(0)
+
+    await mainWindow.getByTitle('股票').click()
+    await expect(
+      mainWindow.getByLabel('股票摘要').getByText('AAPL', { exact: true })
+    ).toBeVisible()
+    await assertVisibleChart(mainWindow, 'AAPL')
+  }
+
+  assertRendererHealthy(rendererErrors)
+})
+
 test('switches all built-in stocks without leaving duplicate charts', async ({
   mainWindow,
   rendererErrors
