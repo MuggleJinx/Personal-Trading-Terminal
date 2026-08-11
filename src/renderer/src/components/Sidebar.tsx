@@ -27,10 +27,20 @@ function CalendarIcon() {
   )
 }
 
+function StockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 19V5M4 19h16" />
+      <path d="m7 15 3-4 3 2 4-6" />
+    </svg>
+  )
+}
+
 const items: { view: View; label: string; icon: ReactNode }[] = [
   { view: 'chat', label: '聊天', icon: <ChatIcon /> },
   { view: 'account', label: '账户', icon: <AccountIcon /> },
-  { view: 'calendar', label: '日历', icon: <CalendarIcon /> }
+  { view: 'calendar', label: '日历', icon: <CalendarIcon /> },
+  { view: 'stock', label: '股票', icon: <StockIcon /> }
 ]
 
 export default function Sidebar() {
