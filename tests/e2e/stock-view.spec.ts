@@ -81,9 +81,15 @@ test('switches all built-in stocks without leaving duplicate charts', async ({
   }
 
   expect(new Set(prices.values()).size).toBe(3)
+  const initialAaplPrice = prices.get('AAPL')
+  expect(initialAaplPrice).toBeDefined()
 
   await mainWindow.getByRole('button', { name: 'Apple AAPL' }).click()
   await expect(summary.getByRole('heading', { name: 'Apple' })).toBeVisible()
+  await expect(summary.getByText('AAPL', { exact: true })).toBeVisible()
+  const latestPrice = summary.getByTestId('stock-latest-price')
+  await expect(latestPrice).not.toHaveText('—')
+  await expect(latestPrice).toHaveText(initialAaplPrice!)
   await assertVisibleChart(mainWindow, 'AAPL')
   assertRendererHealthy(rendererErrors)
 })
