@@ -1,6 +1,70 @@
 import { type Locator, type Page } from '@playwright/test'
 import { expect, test, type RendererErrors } from './electron.fixture'
 
+interface StableBox {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+function sameBox(left: StableBox, right: StableBox): boolean {
+  return (
+    left.x === right.x &&
+    left.y === right.y &&
+    left.width === right.width &&
+    left.height === right.height
+  )
+}
+
+async function waitForStableBox(locator: Locator): Promise<StableBox> {
+  let previous: StableBox | null = null
+  let stable: StableBox | null = null
+
+  await expect
+    .poll(async () => {
+      const current = await locator.boundingBox()
+      if (!current) return false
+      if (previous && sameBox(previous, current)) {
+        stable = current
+        return true
+      }
+      previous = current
+      return false
+    })
+    .toBe(true)
+
+  if (!stable) throw new Error('Expected locator to have a stable bounding box')
+  return stable
+}
+
+async function waitForStableViewport(page: Page): Promise<{ width: number; height: number }> {
+  let previous: { width: number; height: number } | null = null
+  let stable: { width: number; height: number } | null = null
+
+  await expect
+    .poll(async () => {
+      const current = await page.evaluate(() => ({
+        width: window.innerWidth,
+        height: window.innerHeight
+      }))
+      if (
+        previous &&
+        previous.width === current.width &&
+        previous.height === current.height
+      ) {
+        stable = current
+        return true
+      }
+      previous = current
+      return false
+    })
+    .toBe(true)
+
+  if (!stable) throw new Error('Expected page to have a stable viewport')
+  return stable
+}
+
 function assertRendererHealthy(rendererErrors: RendererErrors): void {
   expect(rendererErrors.pageErrors).toEqual([])
   expect(rendererErrors.consoleErrors).toEqual([])
@@ -50,6 +114,33 @@ test('opens the stock workspace with Apple and a laid-out chart', async ({
   await expect(summary.getByRole('heading', { name: 'Apple' })).toBeVisible()
   await expect(summary.getByText('AAPL', { exact: true })).toBeVisible()
   await expect(summary.getByTestId('stock-latest-price')).not.toHaveText('—')
+  await assertVisibleChart(mainWindow, 'AAPL')
+
+  assertRendererHealthy(rendererErrors)
+})
+
+test('resizes the chart with the real Electron window', async ({
+  electronApp,
+  mainWindow,
+  rendererErrors
+}) => {
+  await mainWindow.getByTitle('股票').click()
+  const chart = await assertVisibleChart(mainWindow, 'AAPL')
+  const browserWindow = await electronApp.browserWindow(mainWindow)
+
+  await browserWindow.evaluate((window) => window.setSize(960, 600))
+  const small = await waitForStableBox(chart)
+  expect(small.width).toBeGreaterThan(0)
+  expect(small.height).toBeGreaterThan(0)
+
+  await browserWindow.evaluate((window) => window.setSize(1440, 900))
+  const large = await waitForStableBox(chart)
+  expect(large.width).toBeGreaterThan(small.width)
+  expect(large.height).toBeGreaterThan(small.height)
+
+  const viewport = await waitForStableViewport(mainWindow)
+  expect(large.x + large.width).toBeLessThanOrEqual(viewport.width)
+  expect(large.y + large.height).toBeLessThanOrEqual(viewport.height)
   await assertVisibleChart(mainWindow, 'AAPL')
 
   assertRendererHealthy(rendererErrors)
